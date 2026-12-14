@@ -1,0 +1,15 @@
+{
+  "name": "Atelier de cadres 3D",
+  "short_name": "Cadres 3D",
+  "description": "Concevoir des cadres photo et tableaux imprimables en 3D, exporter en 3MF et STL.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eaec",
+  "theme_color": "#ff4f00",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

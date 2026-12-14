@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier de cadres 3D</title>
+<meta name="claude:search" content="Générateur paramétrique de cadres photo et tableaux imprimables en 3D. On choisit un format papier, photo ou toile, le profil de la moulure, une forme, un bord décoratif et un motif en relief, puis l'application découpe le cadre pour le plateau de l'imprimante avec des assemblages invisibles et exporte en 3MF et STL. Vue 3D interactive sur fond aluminium avec accents orange, à la manière d'un configurateur ou d'un logiciel de CAO.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff4f00">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#111,#ececec);--mut:light-dark(#5d6168,#a2a6ad);--line:light-dark(#cfd1d5,#2e3034);--acc:#ff4f00;--ok:light-dark(#0a7d3b,#4ccf80);--bad:light-dark(#c4261d,#ff7468);--field:light-dark(#fff,#24262a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--acc);font-weight:600}
+.read{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut)}
+.read span b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.exp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:500}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);height:calc(100vh - 62px);min-height:560px}
+#side{overflow:auto;border-right:1px solid var(--line);background:var(--panel)}
+.tabs{display:flex;position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;min-height:44px;font-weight:500;color:var(--mut)}
+.tabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--acc)}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:13px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:var(--mut);font-weight:400;font-size:18px}
+details[open]>summary::after{content:'–'}
+summary small{font-weight:400;color:var(--mut);margin-left:auto;margin-right:10px;font-size:13px;text-align:right}
+.sec{padding:0 16px 16px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 70px;align-items:center;gap:8px}
+.row label,.lab{font-size:13.5px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:8px}
+input[type=number],select,input[type=text]{font:inherit;font-size:16px;height:38px;border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--ink);padding:0 8px;width:100%}
+input[type=number]{font-variant-numeric:tabular-nums;padding:0 6px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--field)}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;min-height:36px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:36px;padding:0 11px;font-size:13.5px}
+.note{font-size:13px;color:var(--mut);margin:0}
+.warn{font-size:13.5px;color:var(--bad);margin:0}
+#profSvg{width:100%;height:120px;background:var(--field);border:1px solid var(--line);border-radius:8px}
+#view{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,light-dark(#f7f7f8,#202226),var(--bg))}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+.tool{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.tool>*{pointer-events:auto}
+.grp{display:flex;background:var(--field);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.grp button{border:0;border-radius:0;min-height:38px}
+#status{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mut);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#status.busy::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;animation:p 1s infinite}
+@keyframes p{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){#status.busy::before{animation:none}}
+#legend{position:absolute;right:12px;bottom:12px;max-width:min(320px,60%);display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.chip{font-size:12.5px;padding:4px 8px;border-radius:6px;background:var(--field);border:1px solid var(--line)}
+.chip.bad{border-color:var(--bad);color:var(--bad)}
+.cut{display:grid;grid-template-columns:minmax(0,1fr) 74px 40px;gap:6px;align-items:center;font-size:13.5px}
+.cut .lab{grid-column:1/-1;margin-bottom:-4px}
+.cut button{min-height:36px;padding:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.big{font-size:30px;font-weight:500;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpis div{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpis small{display:block;color:var(--mut);font-size:12.5px}
+.hide{display:none!important}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.show{opacity:1}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}#view{height:58vh;order:-1}#side{border-right:0}.exp{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Atelier de cadres <b>3D</b></h1>
+  <div class="read" id="readout"><span>Chargement du moteur géométrique…</span></div>
+  <div class="exp">
+    <button class="pri" id="bt3mf">Exporter 3MF</button>
+    <button id="btStl">STL</button>
+  </div>
+</header>
+<main>
+  <aside id="side">
+    <div class="tabs"><button class="on" data-tab="design">Concevoir</button><button data-tab="sheet">Fiche</button><button data-tab="presets">Modèles</button></div>
+    <div id="tab-design"></div>
+    <div id="tab-sheet" class="hide"></div>
+    <div id="tab-presets" class="hide"></div>
+  </aside>
+  <section id="view">
+    <div class="tool">
+      <div class="grp" id="vmode"><button class="on" data-v="asm">Assemblé</button><button data-v="exp">Éclaté</button><button data-v="bed">Plateaux</button></div>
+      <div class="grp" id="vside"><button class="on" data-s="front">Face</button><button data-s="back">Dos</button></div>
+      <button id="btCutMode" title="Cliquer sur le cadre pour ajouter une coupe">Couper au clic</button>
+    </div>
+    <div id="status" class="busy">Démarrage…</div>
+    <div id="legend"></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
