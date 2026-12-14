@@ -59,6 +59,7 @@ input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-rad
 .tool>*{pointer-events:auto}
 .grp{display:flex;background:var(--field);border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .grp button{border:0;border-radius:0;min-height:38px}
+.lang button{min-height:32px;padding:0 10px;font-size:13px}
 #status{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mut);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 #status.busy::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:8px;animation:p 1s infinite}
 @keyframes p{50%{opacity:.2}}
@@ -88,6 +89,7 @@ ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
 <header>
   <h1>Atelier de cadres <b>3D</b></h1>
   <div class="read" id="readout"><span>Chargement du moteur géométrique…</span></div>
+  <div class="grp lang" id="lang" aria-label="Langue / Language"><button data-l="fr" title="Français">FR</button><button data-l="en" title="English">EN</button></div>
   <div class="exp">
     <button class="pri" id="bt3mf">Exporter 3MF</button>
     <button id="btStl">STL</button>

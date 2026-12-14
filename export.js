@@ -74,7 +74,7 @@ export function to3MF(items, colors, zipSync, strToU8, meta = {}) {
   const out = [];
   out.push('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="fr-FR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n');
   out.push(`<metadata name="Title">${esc(meta.title || 'Cadre')}</metadata>\n<metadata name="Application">Atelier de cadres 3D</metadata>\n<metadata name="Designer">${esc(meta.designer || '')}</metadata>\n<resources>\n<basematerials id="1">\n`);
-  colors.forEach((c, i) => out.push(`<base name="Couleur ${i + 1}" displaycolor="${esc(c.toUpperCase())}FF"/>\n`));
+  colors.forEach((c, i) => out.push(`<base name="${esc(meta.colorName || 'Couleur')} ${i + 1}" displaycolor="${esc(c.toUpperCase())}FF"/>\n`));
   out.push('</basematerials>\n');
   items.forEach((it, k) => {
     const id = k + 2;

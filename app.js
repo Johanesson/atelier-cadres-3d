@@ -1,6 +1,7 @@
 import { THREE, OrbitControls, zipSync, strToU8 } from './vendor.js';
 import { derive, buildProfile, buildPath, pathAt, autoCuts, miterCuts, PATTERNS, JOINTS, DECORS } from './core.js';
 import { printReady, layoutPlates, toSTL, to3MF } from './export.js';
+import { LANG, LOC, setLang, tr, trLines, translateTree, startTranslation } from './i18n.js';
 
 {
 // =============================================================== données
@@ -65,8 +66,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const get = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
 const set = (o, p, v) => { const ks = p.split('.'); const l = ks.pop(); ks.reduce((a, k) => a[k], o)[l] = v; };
-const fmt1 = x => (Math.round(x * 10) / 10).toLocaleString('fr-BE');
-const fmt0 = x => Math.round(x).toLocaleString('fr-BE');
+const fmt1 = x => (Math.round(x * 10) / 10).toLocaleString(LOC);
+const fmt0 = x => Math.round(x).toLocaleString(LOC);
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
 function save() { try { localStorage.setItem(LS + '.state', JSON.stringify(S)); } catch (e) { } }
 
@@ -195,7 +196,7 @@ function itemHTML(sid, it, i) {
   if (it.t === 'html') return `<div data-show="${sid}-${i}" style="display:contents">${it.html}</div>`;
   if (it.t === 'formats') {
     const cats = [...new Set(FORMATS.map(f => f.cat))];
-    return `<div class="row2"><label for="fcat">Catégorie</label><select id="fcat">${cats.map(c => `<option>${esc(c)}</option>`).join('')}<option>Personnalisé</option></select></div>
+    return `<div class="row2"><label for="fcat">Catégorie</label><select id="fcat">${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}<option value="Personnalisé">Personnalisé</option></select></div>
       <div class="row2"><label for="fname">Format</label><select id="fname"></select></div>
       <div class="row2"><span class="lab">Orientation</span><div class="seg" id="orient"><button data-o="0">Portrait</button><button data-o="1">Paysage</button></div></div>`;
   }
@@ -213,7 +214,7 @@ function bindDesign() {
   const fcat = $('#fcat'), fname = $('#fname');
   const fillNames = () => {
     const c = fcat.value;
-    fname.innerHTML = c === 'Personnalisé' ? '<option>Dimensions libres</option>' : FORMATS.filter(f => f.cat === c).map(f => `<option>${esc(f.name)}</option>`).join('');
+    fname.innerHTML = c === 'Personnalisé' ? '<option value="">Dimensions libres</option>' : FORMATS.filter(f => f.cat === c).map(f => `<option value="${esc(f.name)}">${esc(f.name)}</option>`).join('');
   };
   fcat.addEventListener('change', () => { fillNames(); applyFormat(); });
   fname.addEventListener('change', applyFormat);
@@ -255,7 +256,7 @@ function onField(e) {
   set(S, k, v);
   // synchronise le couple curseur/nombre
   document.querySelectorAll(`[data-k="${k}"]`).forEach(o => { if (o !== el && o.type !== 'checkbox') o.value = v; });
-  if (k.startsWith('art.')) { S.fmt = ''; const fc = $('#fcat'); if (fc && e.type === 'change') { fc.value = 'Personnalisé'; $('#fname').innerHTML = '<option>Dimensions libres</option>'; } }
+  if (k.startsWith('art.')) { S.fmt = ''; const fc = $('#fcat'); if (fc && e.type === 'change') { fc.value = 'Personnalisé'; $('#fname').innerHTML = '<option value="">Dimensions libres</option>'; } }
   const geomCuts = /^(art|mat|stack|overlap|clr|shape|profile|print\.bed|joint\.(type|len)|decor)/.test(k);
   if (k === 'pattern.blur' || k === 'pattern.invert') { if (S.pattern.type === 'image' && lastPatFile) loadPatternFile(lastPatFile); }
   refreshVisibility();
@@ -642,7 +643,7 @@ function updateSheet(r) {
     ['Feuillure (logement)', `${fmt1(D.cw + 2 * S.clr)} × ${fmt1(D.ch + 2 * S.clr)} × ${fmt1(D.Rd)} mm`],
   ] : [['Toile', `${fmt0(D.cw)} × ${fmt0(D.ch)} × ${fmt0(D.depth)} mm`], ['Vis', '3,5 × 16 mm à tête fraisée']];
   $('#tab-sheet').innerHTML = `<div class="sec" style="padding-top:16px">
-    <div class="kpis"><div><small>Filament</small><span class="big">${fmt0(est.g)}</span> g<small>${fmt1(est.metres)} m de ${esc(m[0])}</small></div><div><small>Impression</small><span class="big">${hm(est.minutes)}</span><small>estimation</small></div><div><small>Coût matière</small><span class="big">${est.cost.toFixed(2).replace('.', ',')}</span> €<small>à ${S.print.price} €/kg</small></div></div>
+    <div class="kpis"><div><small>Filament</small><span class="big">${fmt0(est.g)}</span> g<small>${fmt1(est.metres)} m de ${esc(m[0])}</small></div><div><small>Impression</small><span class="big">${hm(est.minutes)}</span><small>estimation</small></div><div><small>Coût matière</small><span class="big">${est.cost.toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span> €<small>à ${S.print.price} €/kg</small></div></div>
     <p class="note">Estimations indicatives (15 % de remplissage, parois comptées pleines). Votre trancheur donnera le chiffre exact.</p>
     <h3 style="margin:8px 0 0;font-size:16px">Pièces à imprimer</h3>
     <table><thead><tr><th>Pièce</th><th class="n">Qté</th><th class="n">Emprise</th><th class="n">Poids</th><th>Plateau</th></tr></thead><tbody>${rows}</tbody></table>
@@ -733,7 +734,7 @@ async function saveFile(name, blob) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`« ${name} » prêt.`); return true;
 }
-function baseName() { const D = derive(S); return `cadre-${fmt0(S.art.w)}x${fmt0(S.art.h)}-${S.profile.style}`.replace(/[^\w.-]+/g, '-'); }
+function baseName() { const D = derive(S); return `${LANG === 'en' ? 'frame' : 'cadre'}-${Math.round(S.art.w)}x${Math.round(S.art.h)}-${S.profile.style}`.replace(/[^\w.-]+/g, '-'); }
 async function buildExport(opts = {}) {
   const P = engineParams();
   if (opts.uncut) { P.cuts = []; P.stand = { type: 'none' }; P.retain = { ...P.retain }; }
@@ -742,24 +743,24 @@ async function buildExport(opts = {}) {
   const bed = S.print.bed;
   let items = r.parts.filter(p => !opts.uncut || p.kind === 'frame').map(p => printReady(p, bed));
   layoutPlates(items, bed);
-  items.forEach(it => { it.ox = it.plate * bed[0] * 1.2 + it.px; it.oy = it.py; it.color = it.kind === 'frame' ? 0 : 1; });
+  items.forEach(it => { it.ox = it.plate * bed[0] * 1.2 + it.px; it.oy = it.py; it.color = it.kind === 'frame' ? 0 : 1; it.name = tr(it.name); });
   status('Export prêt', false);
   return { r, items };
 }
 function guideText(r) {
-  const tmp = document.createElement('div'); tmp.innerHTML = guide(r).map((s, i) => `${i + 1}. ${s}`).join('\n');
+  const tmp = document.createElement('div'); tmp.innerHTML = guide(r).map((s, i) => `${i + 1}. ${s}`).join('\n'); translateTree(tmp);
   const D = r.D;
-  return `Atelier de cadres 3D — ${baseName()}\n\nExtérieur : ${fmt0(D.outerW)} × ${fmt0(D.outerH)} mm\nOuverture visible : ${fmt0(D.ow)} × ${fmt0(D.oh)} mm\nImprimante : ${PRINTERS[S.print.printer][0]} (${S.print.bed.join(' × ')} mm)\nMatière : ${MATERIALS[S.print.mat][0]}\n\nPièces :\n${r.parts.map(p => ' - ' + p.name).join('\n')}\n\nMontage :\n${tmp.textContent}\n`;
+  return trLines(`Atelier de cadres 3D — ${baseName()}\n\nExtérieur : ${fmt0(D.outerW)} × ${fmt0(D.outerH)} mm\nOuverture visible : ${fmt0(D.ow)} × ${fmt0(D.oh)} mm\nImprimante : ${PRINTERS[S.print.printer][0]} (${S.print.bed.join(' × ')} mm)\nMatière : ${MATERIALS[S.print.mat][0]}\n\nPièces :\n${r.parts.map(p => ' - ' + p.name).join('\n')}\n\nMontage :\n`) + tmp.textContent + '\n';
 }
 $('#bt3mf').addEventListener('click', async () => {
   try {
     const { r, items } = await buildExport();
-    const data = to3MF(items, S.colors, zipSync, strToU8, { title: baseName() });
+    const data = to3MF(items, S.colors, zipSync, strToU8, { title: baseName(), colorName: tr('Couleur') });
     const name = baseName();
     const blob3 = new Blob([data], { type: 'model/3mf' });
     const r1 = await saveFile(name + '.3mf', blob3);
     if (r1 === 'ext') {
-      const files = { [name + '.3mf']: data, 'LISEZMOI-montage.txt': strToU8(guideText(r)) };
+      const files = { [name + '.3mf']: data, [LANG === 'en' ? 'README-assembly.txt' : 'LISEZMOI-montage.txt']: strToU8(guideText(r)) };
       items.forEach(it => files[`stl/${it.name.replace(/[^\wÀ-ÿ -]+/g, '').replace(/\s+/g, '-')}.stl`] = toSTL([{ ...it, ox: 0, oy: 0 }], false));
       await saveFile(name + '-3mf-et-stl.zip', new Blob([zipSync(files, { level: 6 })], { type: 'application/zip' }));
     }
@@ -797,6 +798,9 @@ document.querySelector('.tabs').addEventListener('click', e => {
   for (const t of ['design', 'sheet', 'presets']) $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab);
   if (b.dataset.tab === 'presets') renderPresets();
 });
+startTranslation();
+$('#lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.l !== LANG) setLang(b.dataset.l); });
+$('#lang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
 renderDesign();
 if (S.cutsAuto) recomputeAutoCuts();
 renderCutList(); drawProfile(); updateNotes();
